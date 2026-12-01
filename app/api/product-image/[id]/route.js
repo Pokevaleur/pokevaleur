@@ -21,7 +21,7 @@ function imageResponse(bytes, contentType, cached = false) {
     headers: {
       'Content-Type': contentType,
       'Content-Length': String(bytes.length),
-      'Cache-Control': 'public, max-age=86400, s-maxage=31536000, stale-while-revalidate=31536000, stale-if-error=31536000, immutable',
+      'Cache-Control': 'public, max-age=3600, s-maxage=86400, stale-while-revalidate=3600',
       'X-Content-Type-Options': 'nosniff'
     }
   })
@@ -29,7 +29,11 @@ function imageResponse(bytes, contentType, cached = false) {
 
 export async function GET(_request, { params }) {
   if (!/^[0-9a-f-]{36}$/i.test(params.id || '')) return NextResponse.json({ error: 'Fiche introuvable.' }, { status: 404 })
-  const publicDb = createClient(supabaseUrl, supabaseAnonKey, { auth: { persistSession: false, autoRefreshToken: false } })
+  const uncachedFetch = (input, init = {}) => fetch(input, { ...init, cache: 'no-store' })
+  const publicDb = createClient(supabaseUrl, supabaseAnonKey, {
+    auth: { persistSession: false, autoRefreshToken: false },
+    global: { fetch: uncachedFetch }
+  })
   let { data: product, error } = await publicDb.from('products')
     .select('id,is_public,image_url,image_thumbnail_data')
     .eq('id', params.id).eq('is_public', true).maybeSingle()
@@ -74,7 +78,10 @@ export async function GET(_request, { params }) {
 
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SECRET_KEY
   if (serviceKey) {
-    const admin = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } })
+    const admin = createClient(supabaseUrl, serviceKey, {
+      auth: { persistSession: false, autoRefreshToken: false },
+      global: { fetch: uncachedFetch }
+    })
     const dataUri = `data:${contentType};base64,${bytes.toString('base64')}`
     const { error: saveError } = await admin.from('products').update({ image_thumbnail_data: dataUri })
       .eq('id', product.id).is('image_thumbnail_data', null)
