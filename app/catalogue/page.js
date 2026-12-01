@@ -5,6 +5,7 @@ import { createClient } from '../../lib/supabase-browser'
 import { fetchAllRows } from '../../lib/supabase-pagination'
 import { createProductMatcher, normalizeSearch } from '../../lib/product-search.mjs'
 import { createSeriesReleaseDateMap, sortProductsByRelease } from '../../lib/catalogue-sort.mjs'
+import { getProductImageUrl } from '../../lib/product-image-url'
 import styles from './catalogue-image-preview.module.css'
 
 function median(values) {
@@ -22,7 +23,7 @@ function CatalogueImagePreview({ product, src, alt }) {
   const dialogRef = useRef(null)
 
   useEffect(() => {
-    setThumbnailSource(`/api/product-image/${encodeURIComponent(product.id)}`)
+    setThumbnailSource(getProductImageUrl(product.id))
   }, [product.id, src])
 
   useEffect(() => {
